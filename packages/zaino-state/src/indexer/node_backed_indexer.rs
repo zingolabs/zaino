@@ -288,6 +288,13 @@ fn no_such_transaction() -> NodeBackedIndexerServiceError {
     ))
 }
 
+#[allow(deprecated)]
+fn no_such_transaction_status() -> NodeBackedIndexerServiceError {
+    NodeBackedIndexerServiceError::TonicStatusError(tonic::Status::not_found(
+        "No such mempool or main chain transaction",
+    ))
+}
+
 /// The UTXOs at or above `start_height`, at most `max_entries` of them (0 is
 /// unlimited).
 fn requested_utxos(
@@ -447,7 +454,7 @@ impl<
             .indexer
             .get_raw_transaction(snapshot, &txid)
             .await?
-            .ok_or_else(no_such_transaction)?;
+            .ok_or_else(no_such_transaction_status)?;
         let (best, non_best) = self.indexer.get_transaction_status(snapshot, &txid).await?;
         let height = match best {
             Some(types::BestChainLocation::Block(_, height)) => u64::from(height.0),
@@ -1714,5 +1721,25 @@ impl<
             (https://github.com/zingolabs/zaino.git).",
             ),
         ))
+    }
+}
+
+#[cfg(test)]
+#[allow(deprecated)]
+mod tests {
+    use super::{no_such_transaction, no_such_transaction_status};
+
+    #[test]
+    fn missing_light_wallet_transaction_maps_to_grpc_not_found() {
+        let status = tonic::Status::from(no_such_transaction_status());
+        assert_eq!(status.code(), tonic::Code::NotFound);
+        assert_eq!(status.message(), "No such mempool or main chain transaction");
+
+        match no_such_transaction() {
+            crate::error::NodeBackedIndexerServiceError::RpcError(err) => {
+                assert_eq!(err.code, -5);
+            }
+            other => panic!("unexpected error variant: {other:?}"),
+        }
     }
 }

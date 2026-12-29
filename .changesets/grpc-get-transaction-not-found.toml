@@ -1,0 +1,10 @@
+[[changes]]
+crate = "zaino-state"
+kind = "fix"
+description = """
+`CompactTxStreamer::GetTransaction` now returns gRPC `Code::NotFound` (`5`) \
+instead of `Code::Internal` (`13`) when a queried transaction is not in the \
+mempool or chain, matching `lightwalletd` ZIP-307 behavior while keeping \
+JSON-RPC `getrawtransaction`'s `-5` error unchanged.
+"""
+issues = ["#1751"]
